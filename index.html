@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Payment Tracker</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#687386;--line:#e7eaf0;--blue:#315efb;--green:#168653;--red:#d64545;--amber:#b7791f;--shadow:0 8px 28px rgba(20,35,70,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial}
+header{background:#111d36;color:white;padding:22px max(20px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:750;letter-spacing:.2px}.sub{color:#bdc8dc;font-size:12px;margin-top:3px}
+main{max-width:1200px;margin:26px auto;padding:0 18px 50px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:18px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}button,.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;font-size:13px}
+.primary{background:var(--blue);color:white}.secondary{background:white;color:var(--ink);border:1px solid var(--line)}.danger{background:#fff0f0;color:var(--red)}button:hover{filter:brightness(.97)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:var(--shadow)}
+.card .label{font-size:12px;color:var(--muted);font-weight:650}.amount{font-size:25px;font-weight:780;margin-top:7px;letter-spacing:-.5px}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}.blue{color:var(--blue)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.panelhead{padding:17px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+h2{font-size:16px;margin:0}.filters{display:flex;gap:8px;flex-wrap:wrap}
+input,select,textarea{font:inherit;border:1px solid #dce1eb;border-radius:8px;padding:10px 11px;background:white;color:var(--ink);min-width:0}
+.filters input{width:220px}.filters select{max-width:170px}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:#fafbfe}tr:last-child td{border-bottom:0}.name{font-weight:700}.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:750}.debtor{background:#e8f7ef;color:#147447}.creditor{background:#fff0e6;color:#a64b16}.overdue{background:#ffe9e9;color:#b42323}.upcoming{background:#fff5d9;color:#956300}.paid{background:#e9f7ef;color:#147447}.settled{color:var(--green);font-weight:700}
+.rowactions{display:flex;gap:6px}.small{padding:6px 9px;font-size:11px}.empty{text-align:center;color:var(--muted);padding:40px}
+.modalback{position:fixed;inset:0;background:rgba(10,18,35,.48);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}.modalback.show{display:flex}.modal{background:white;width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:16px;padding:22px;box-shadow:0 20px 70px #0003}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modalhead h2{font-size:19px}.close{background:#f1f3f7;color:#333;padding:7px 10px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;font-weight:700;color:#536075}.field.full{grid-column:1/-1}.field input,.field select,.field textarea{width:100%}.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.note{font-size:12px;color:var(--muted);margin:14px 2px}.notice{padding:11px 14px;background:#eef3ff;color:#334b91;border-radius:9px;font-size:12px;margin-bottom:16px}
+@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}header{padding:18px}.amount{font-size:21px}}
+@media(max-width:480px){.cards{grid-template-columns:1fr 1fr;gap:8px}.card{padding:12px}.amount{font-size:18px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.filters input{width:100%}.filters{width:100%}.filters select{flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="brand">Business Payment Tracker</div><div class="sub">Debtors · Creditors · Due dates · Payment history</div></div>
+  <div class="actions"><button class="secondary" id="notifyBtn">Enable reminders</button><button class="primary" id="addBtn">＋ Add payment</button></div>
+</header>
+<main>
+  <div class="notice">Your records are saved in this browser on this device. Export a CSV backup regularly. Browser reminders work when this application is open and permission is enabled.</div>
+  <section class="cards">
+    <div class="card"><div class="label">TOTAL TO RECEIVE</div><div class="amount green" id="receivable">₹0</div></div>
+    <div class="card"><div class="label">TOTAL TO PAY</div><div class="amount red" id="payable">₹0</div></div>
+    <div class="card"><div class="label">OVERDUE BALANCE</div><div class="amount amber" id="overdue">₹0</div></div>
+    <div class="card"><div class="label">DUE IN NEXT 7 DAYS</div><div class="amount blue" id="dueSoon">₹0</div></div>
+  </section>
+  <section class="panel">
+    <div class="panelhead">
+      <h2>Payment register</h2>
+      <div class="filters">
+        <input id="search" placeholder="Search name, invoice, phone…">
+        <select id="typeFilter"><option value="all">All records</option><option value="Debtor">Debtors — to receive</option><option value="Creditor">Creditors — to pay</option></select>
+        <select id="statusFilter"><option value="open">Outstanding</option><option value="all">All statuses</option><option value="overdue">Overdue</option><option value="upcoming">Upcoming</option><option value="paid">Paid</option></select>
+        <button class="secondary" id="exportBtn">Export CSV</button>
+      </div>
+    </div>
+    <div class="tablewrap"><table><thead><tr><th>Party / Invoice</th><th>Type</th><th>Due date</th><th>Original amount</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>No payment records found. Select “Add payment” to create your first record.</div></div>
+  </section>
+  <p class="note">Tip: Add one record for each invoice or payment commitment. Use “Record payment” whenever you receive or pay money; partial payments update the outstanding balance automatically.</p>
+</main>
+
+<div class="modalback" id="entryModal"><div class="modal">
+  <div class="modalhead"><h2 id="modalTitle">Add payment record</h2><button class="close" id="closeModal">✕</button></div>
+  <form id="entryForm">
+    <div class="formgrid">
+      <div class="field"><label>Record type *</label><select id="type" required><option value="Debtor">Debtor — money to receive</option><option value="Creditor">Creditor — money to pay</option></select></div>
+      <div class="field"><label>Customer / Supplier name *</label><input id="party" required placeholder="Enter party name"></div>
+      <div class="field"><label>Invoice / Reference number</label><input id="invoice" placeholder="e.g. INV-102"></div>
+      <div class="field"><label>Phone number</label><input id="phone" placeholder="Optional"></div>
+      <div class="field"><label>Invoice / Entry date *</label><input id="entryDate" type="date" required></div>
+      <div class="field"><label>Payment due date *</label><input id="dueDate" type="date" required></div>
+      <div class="field"><label>Total amount (₹) *</label><input id="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></div>
+      <div class="field"><label>Notes</label><input id="notes" placeholder="Optional details"></div>
+    </div>
+    <div class="modalfoot"><button type="button" class="secondary" id="cancelModal">Cancel</button><button class="primary" type="submit">Save record</button></div>
+  </form>
+</div></div>
+<script>
+const KEY='businessPaymentTracker_v1';
+let records=JSON.parse(localStorage.getItem(KEY)||'[]');
+let editingId=null;
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(n)||0);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const dateValue=s=>{const d=new Date(s+'T00:00:00');return isNaN(d)?null:d};
+const balance=r=>Math.max(0,Number(r.amount)-Number(r.paid||0));
+const save=()=>localStorage.setItem(KEY,JSON.stringify(records));
+function status(r){
+ if(balance(r)<=0.009)return 'Paid';
+ const due=dateValue(r.dueDate); if(!due)return 'No due date';
+ if(due<today())return 'Overdue';
+ const diff=Math.round((due-today())/86400000);
+ return diff<=7?'Due soon':'Upcoming';
+}
+function render(){
+ const open=records.filter(r=>balance(r)>0.009);
+ $('receivable').textContent=money(open.filter(r=>r.type==='Debtor').reduce((s,r)=>s+balance(r),0));
+ $('payable').textContent=money(open.filter(r=>r.type==='Creditor').reduce((s,r)=>s+balance(r),0));
+ $('overdue').textContent=money(open.filter(r=>status(r)==='Overdue').reduce((s,r)=>s+balance(r),0));
+ $('dueSoon').textContent=money(open.filter(r=>{const d=dateValue(r.dueDate);return d&&d>=today()&&d<=new Date(today().getTime()+7*86400000)}).reduce((s,r)=>s+balance(r),0));
+ const q=$('search').value.toLowerCase(),tf=$('typeFilter').value,sf=$('statusFilter').value;
+ const list=records.filter(r=>{
+  const st=status(r),matches=[r.party,r.invoice,r.phone,r.notes].join(' ').toLowerCase().includes(q);
+  return matches&&(tf==='all'||r.type===tf)&&(sf==='all'||(sf==='open'?balance(r)>0.009:sf==='overdue'?st==='Overdue':sf==='upcoming'?['Due soon','Upcoming'].includes(st):st==='Paid'));
+ }).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+ $('rows').innerHTML=list.map(r=>{
+  const st=status(r),cls=st==='Paid'?'paid':st==='Overdue'?'overdue':'upcoming';
+  return `<tr><td><div class="name">${esc(r.party)}</div><div class="muted">${esc(r.invoice||'No invoice')} ${r.phone?' · '+esc(r.phone):''}</div></td>
+  <td><span class="pill ${r.type==='Debtor'?'debtor':'creditor'}">${r.type}</span></td><td>${formatDate(r.dueDate)}</td>
+  <td>${money(r.amount)}</td><td>${money(r.paid||0)}</td><td><b>${money(balance(r))}</b></td><td><span class="pill ${cls}">${st}</span></td>
+  <td><div class="rowactions">${balance(r)>0.009?`<button class="small primary" onclick="recordPayment('${r.id}')">Record payment</button>`:''}<button class="small secondary" onclick="editRecord('${r.id}')">Edit</button><button class="small danger" onclick="deleteRecord('${r.id}')">Delete</button></div></td></tr>`;
+ }).join('');
+ $('empty').hidden=list.length>0;
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function formatDate(s){const d=dateValue(s);return d?d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—'}
+function openModal(r=null){
+ editingId=r?.id||null;$('entryForm').reset();$('modalTitle').textContent=r?'Edit payment record':'Add payment record';
+ $('type').value=r?.type||'Debtor';$('party').value=r?.party||'';$('invoice').value=r?.invoice||'';$('phone').value=r?.phone||'';
+ $('entryDate').value=r?.entryDate||new Date().toISOString().slice(0,10);$('dueDate').value=r?.dueDate||'';
+ $('amount').value=r?.amount??'';$('notes').value=r?.notes||'';$('entryModal').classList.add('show');
+}
+$('addBtn').onclick=()=>openModal();$('closeModal').onclick=$('cancelModal').onclick=()=>$('entryModal').classList.remove('show');
+$('entryModal').addEventListener('click',e=>{if(e.target===$('entryModal'))$('entryModal').classList.remove('show')});
+$('entryForm').onsubmit=e=>{
+ e.preventDefault();const old=records.find(r=>r.id===editingId);
+ const amount=Number($('amount').value);
+ if(!Number.isFinite(amount)||amount<=0){alert('Enter an amount greater than zero.');return}
+ const data={id:editingId||crypto.randomUUID(),type:$('type').value,party:$('party').value.trim(),invoice:$('invoice').value.trim(),phone:$('phone').value.trim(),entryDate:$('entryDate').value,dueDate:$('dueDate').value,amount,paid:old?.paid||0,notes:$('notes').value.trim(),payments:old?.payments||[]};
+ if(data.paid>amount){alert('The total amount cannot be less than payments already recorded.');return}
+ if(old)records=records.map(r=>r.id===editingId?data:r);else records.push(data);
+ save();render();$('entryModal').classList.remove('show');
+};
+window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openModal(r)};
+window.deleteRecord=id=>{const r=records.find(x=>x.id===id);if(r&&confirm(`Delete the record for ${r.party}? This cannot be undone.`)){records=records.filter(x=>x.id!==id);save();render()}};
+window.recordPayment=id=>{
+ const r=records.find(x=>x.id===id);if(!r)return;
+ const remaining=balance(r);const raw=prompt(`Outstanding balance: ${money(remaining)}\nEnter amount received / paid:`);
+ if(raw===null)return;const amt=Number(raw);
+ if(!Number.isFinite(amt)||amt<=0||amt>remaining+0.001){alert('Enter a valid amount not greater than the outstanding balance.');return}
+ r.paid=Number(r.paid||0)+amt;r.payments=r.payments||[];r.payments.push({amount:amt,date:new Date().toISOString().slice(0,10)});
+ save();render();
+};
+['search','typeFilter','statusFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+$('exportBtn').onclick=()=>{
+ const headers=['Party','Type','Invoice','Phone','Entry date','Due date','Original amount','Paid','Balance','Status','Notes'];
+ const rows=records.map(r=>[r.party,r.type,r.invoice,r.phone,r.entryDate,r.dueDate,r.amount,r.paid||0,balance(r),status(r),r.notes]);
+ const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));a.href=url;a.download='debtors-creditors-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
+};
+$('notifyBtn').onclick=async()=>{
+ if(!('Notification'in window)){alert('Notifications are not supported in this browser.');return}
+ const permission=await Notification.requestPermission();
+ if(permission==='granted'){alert('Reminders enabled. Keep the application open to receive browser reminders.');checkReminders()}else alert('Notification permission was not granted.');
+};
+function checkReminders(){
+ if(!('Notification'in window)||Notification.permission!=='granted')return;
+ const due=records.filter(r=>balance(r)>0.009&&['Overdue','Due soon'].includes(status(r)));
+ const key='paymentTrackerNotified_'+today().toISOString().slice(0,10);
+ if(due.length&&!sessionStorage.getItem(key)){
+  new Notification('Payment reminders',{body:`${due.length} outstanding record(s) are overdue or due within 7 days. Open the tracker to review.`});
+  sessionStorage.setItem(key,'1');
+ }
+}
+render();checkReminders();
+</script>
+</body>
+</html>
